@@ -1,0 +1,4 @@
+printers.json
+*.lnk
+*.intunewin
+build/

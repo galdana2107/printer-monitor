@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printer Monitor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%232a78d6' d='M6 2h12v5H6zM4 8h16a2 2 0 0 1 2 2v7h-4v5H6v-5H2v-7a2 2 0 0 1 2-2zm4 9v3h8v-3z'/></svg>">
+<style>
+:root{
+  --bg:#f9f9f7; --panel:#fcfcfb; --panel2:#f2f1ee; --text:#0b0b0b; --muted:#767469; --faint:#898781; --line:#e1e0d9;
+  --accent:#2a78d6; --accent-ink:#1c5cab;
+  --ok:#0ca30c; --warn:#fab219; --warn-ink:#92400e; --err:#d03b3b; --off:#767a85;
+  --ok-bg:#e3f6e1; --warn-bg:#fef3d6; --err-bg:#fbe4e2; --off-bg:#e8e8e6;
+  --track:#edece8; --shadow:0 1px 2px rgba(11,11,11,.04),0 8px 24px -8px rgba(11,11,11,.10);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d0d0d; --panel:#1a1a19; --panel2:#141413; --text:#f0efec; --muted:#c3c2b7; --faint:#898781; --line:#2c2c2a;
+    --accent:#3987e5; --accent-ink:#8ec0fb;
+    --ok:#0ca30c; --warn:#fab219; --warn-ink:#fab219; --err:#e66767; --off:#9199a6;
+    --ok-bg:#102a12; --warn-bg:#3a2a07; --err-bg:#3a1414; --off-bg:#232322;
+    --track:#242422; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:13px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;margin-right:4px}
+.brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(155deg,var(--accent),var(--accent-ink));display:flex;align-items:center;justify-content:center;flex:none}
+.brand .mark svg{width:17px;height:17px}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em;line-height:1.15}
+header .tagline{color:var(--faint);font-size:11.5px;line-height:1.2}
+header .sub{color:var(--muted);font-size:12px;padding-left:6px;border-left:1px solid var(--line)}
+.spacer{flex:1}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 13px;border-radius:9px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;font-weight:500;transition:border-color .12s,background .12s}
+button svg{width:14px;height:14px;flex:none;opacity:.8}
+button:hover{border-color:var(--accent);color:var(--accent-ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+button:disabled{opacity:.55;cursor:progress}
+label.tog{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:12.5px;cursor:pointer}
+input[type=text],input[type=search],select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text)}
+input[type=text]:focus,input[type=search]:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+main{padding:22px;max-width:1500px;margin:0 auto}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 13px;box-shadow:var(--shadow);cursor:pointer;overflow:hidden;text-align:left}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--line)}
+.stat.active{outline:2px solid var(--accent);outline-offset:-1px}
+.stat .n{font-size:28px;font-weight:650;letter-spacing:-.01em}
+.stat .l{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.stat.ok::before{background:var(--ok)} .stat.ok .n{color:var(--ok)}
+.stat.warning::before{background:var(--warn)} .stat.warning .n{color:var(--warn-ink)}
+.stat.error::before{background:var(--err)} .stat.error .n{color:var(--err)}
+.stat.offline::before{background:var(--off)} .stat.offline .n{color:var(--off)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.card .top{padding:15px 17px;display:flex;gap:12px;align-items:flex-start;border-left:4px solid var(--off)}
+.card.ok .top{border-left-color:var(--ok)} .card.warning .top{border-left-color:var(--warn)} .card.error .top{border-left-color:var(--err)}
+.card .title{font-weight:650;font-size:15px;letter-spacing:-.005em}
+.card .meta{color:var(--muted);font-size:12px;margin-top:2px}
+.pill{font-size:10.5px;font-weight:700;padding:3.5px 9px;border-radius:99px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;flex:none}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warning{background:var(--warn-bg);color:var(--warn-ink)} .pill.error{background:var(--err-bg);color:var(--err)} .pill.offline{background:var(--off-bg);color:var(--off)}
+.sec{padding:11px 17px;border-top:1px solid var(--line)}
+.sec h3{margin:0 0 9px;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:700;display:flex;align-items:center;gap:6px}
+.sec h3 svg{width:12px;height:12px;opacity:.75}
+.row{display:grid;grid-template-columns:minmax(110px,40%) 1fr 64px;gap:10px;align-items:center;margin:6px 0;font-size:12.5px}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:11.5px}
+.bar{height:7px;background:var(--track);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(11,11,11,.12)}
+.issues{display:flex;flex-direction:column;gap:5px}
+.issue{font-size:12px;padding:6px 10px;border-radius:8px;font-weight:500;display:flex;align-items:center;gap:7px}
+.issue svg{width:12px;height:12px;flex:none}
+.issue.warning{background:var(--warn-bg);color:var(--warn-ink)} .issue.error{background:var(--err-bg);color:var(--err)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}
+.kv dt{color:var(--faint)} .kv dd{margin:0;word-break:break-word}
+.lcd{font-family:Consolas,"SF Mono",monospace;background:#0b0b0b;color:#8fe8c3;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.5}
+details summary{cursor:pointer;color:var(--accent-ink);font-size:12px;list-style:none;font-weight:500}
+details summary::-webkit-details-marker{display:none}
+.foot{display:flex;gap:8px;padding:11px 17px;border-top:1px solid var(--line);margin-top:auto;background:var(--panel2);flex-wrap:wrap}
+.foot a,.foot button{font-size:12px;padding:5px 10px}
+a{color:var(--accent-ink);text-decoration:none}
+.empty{color:var(--muted);padding:48px;text-align:center;grid-column:1/-1}
+.spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .75s linear infinite;display:inline-block}
+@keyframes r{to{transform:rotate(360deg)}}
+.skeleton{height:240px;background:linear-gradient(90deg,var(--panel) 0,var(--panel2) 50%,var(--panel) 100%);background-size:200% 100%;animation:sh 1.3s infinite;border-radius:var(--radius);border:1px solid var(--line)}
+@keyframes sh{to{background-position:-200% 0}}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);padding:0;width:min(760px,94vw);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,11,11,.5)}
+dialog .hd{padding:15px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+dialog .hd b{font-weight:650;letter-spacing:-.005em}
+dialog .bd{padding:15px 19px;max-height:60vh;overflow:auto}
+dialog .ft{padding:13px 19px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--faint);font-weight:650;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+td input[type=text]{width:100%;padding:5px 8px}
+.muted{color:var(--muted)}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:99px;background:var(--off-bg);color:var(--faint);font-weight:600}
+@media (max-width:600px){header,main{padding-left:16px;padding-right:16px}.grid{grid-template-columns:1fr}}
+@media print{header,.toolbar,.foot{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 2h12v5H6zM4 8h16a2 2 0 0 1 2 2v7h-4v5H6v-5H2v-7a2 2 0 0 1 2-2zm4 9v3h8v-3z"/></svg></span>
+    <div><h1>Printer Monitor</h1><div class="tagline">Toner, ink &amp; supply levels across the fleet</div></div>
+  </div>
+  <span class="sub" id="lastUpd">Not checked yet</span>
+  <span class="spacer"></span>
+  <label class="tog" title="Additional query via PJL (TCP 9100). Many Canon UFR II devices do not respond to PJL."><input type="checkbox" id="pjl"> PJL</label>
+  <label class="tog"><input type="checkbox" id="auto" checked> Auto every
+    <select id="every"><option value="60">1 min</option><option value="120" selected>2 min</option><option value="300">5 min</option><option value="900">15 min</option></select></label>
+  <button id="btnScan" title="Scan the network for printers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Scan network</button>
+  <button id="btnManage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v5H6zM4 8h16a2 2 0 0 1 2 2v7h-4v5H6v-5H2v-7a2 2 0 0 1 2-2z"/></svg>Printers</button>
+  <button id="btnRefresh" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v6h-6"/></svg>Check status</button>
+</header>
+<main>
+  <div class="summary" id="summary"></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Filter by name, IP, model, location" style="flex:1;min-width:220px">
+    <select id="sort"><option value="state">Sort: issues first</option><option value="name">Sort: name</option><option value="toner">Sort: lowest toner</option><option value="ip">Sort: IP</option></select>
+    <button id="btnCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Export CSV</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<dialog id="dlgScan">
+  <div class="hd"><b>Scan network for printers (SNMP)</b><span class="spacer"></span><span class="muted" id="scanInfo"></span></div>
+  <div class="bd" id="scanBody"></div>
+  <div class="ft"><button onclick="dlgScan.close()">Close</button><button class="primary" id="btnAddFound">Add selected</button></div>
+</dialog>
+
+<dialog id="dlgManage">
+  <div class="hd"><b>Monitored printers</b><span class="spacer"></span><span class="muted">Saved to OneDrive (printers.json)</span></div>
+  <div class="bd">
+    <table><thead><tr><th style="width:45%">Name</th><th>IP</th><th></th></tr></thead><tbody id="mgBody"></tbody></table>
+    <p><button id="mgAdd">Add row</button></p>
+    <p class="muted">SNMP community: <input type="text" id="mgComm" style="width:160px"></p>
+    <p class="muted" id="mgInfo"></p>
+  </div>
+  <div class="ft"><button onclick="dlgManage.close()">Cancel</button><button class="primary" id="mgSave">Save</button></div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { data: null, filter: 'all', config: null, busy: false, timer: null };
+const COLORS = { black:'#111827', cyan:'#06b6d4', magenta:'#db2777', yellow:'#eab308' };
+const LABEL = { ok:'OK', warning:'Warning', error:'Error', offline:'Offline' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n === undefined || n === null || n < 0) ? '' : Number(n).toLocaleString('en');
+
+function barColor(s, pct){
+  if (s.receptacle) return pct >= 90 ? 'var(--err)' : pct >= 75 ? 'var(--warn)' : 'var(--off)';
+  const c = (s.colorant || '').toLowerCase();
+  if (pct >= 0 && pct <= 5) return 'var(--err)';
+  if (COLORS[c] && /toner|ink/i.test(s.type + ' ' + s.description)) return COLORS[c];
+  if (pct >= 0 && pct <= 15) return 'var(--warn)';
+  return 'var(--accent)';
+}
+function minToner(p){
+  const t = (p.supplies || []).filter(s => !s.receptacle && /toner|ink/i.test(s.type + s.description) && s.percent >= 0);
+  return t.length ? Math.min(...t.map(s => s.percent)) : 999;
+}
+
+function renderSummary(){
+  const ps = state.data?.printers || [];
+  const c = { all: ps.length, ok:0, warning:0, error:0, offline:0 };
+  ps.forEach(p => c[p.state || 'offline']++);
+  const items = [['all','Total',''],['ok','OK','ok'],['warning','Warning','warning'],['error','Error','error'],['offline','Offline','offline']];
+  $('#summary').innerHTML = items.map(([k,l,cls]) =>
+    `<div class="stat ${cls} ${state.filter===k?'active':''}" data-f="${k}"><div class="n">${c[k]}</div><div class="l">${l}</div></div>`).join('') +
+    `<div class="stat" style="cursor:default"><div class="n">${ps.reduce((a,p)=>a+(p.pageCount>0?p.pageCount:0),0).toLocaleString('en')}</div><div class="l">Total pages</div></div>`;
+  document.querySelectorAll('.stat[data-f]').forEach(el => el.onclick = () => { state.filter = el.dataset.f; render(); });
+}
+
+function card(p){
+  const st = p.state || 'offline';
+  const title = p.label || p.name || p.ip;
+  const sub = [p.ip, p.model || p.description, p.location].filter(Boolean).map(esc).join(' &middot; ');
+  let h = `<div class="card ${st}"><div class="top"><div style="flex:1;min-width:0"><div class="title">${esc(title)}</div><div class="meta">${sub}</div></div><span class="pill ${st}">${LABEL[st]}</span></div>`;
+
+  if (p.issues?.length) h += `<div class="sec"><div class="issues">${p.issues.map(i => `<div class="issue ${i.sev}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>${esc(i.msg)}</div>`).join('')}</div></div>`;
+  if (p.display?.length) h += `<div class="sec"><h3>Device panel</h3><div class="lcd">${p.display.map(esc).join('<br>')}</div></div>`;
+
+  const sup = p.supplies || [];
+  const ton = sup.filter(s => !s.receptacle && /toner|ink/i.test(s.type + ' ' + s.description));
+  const other = sup.filter(s => !ton.includes(s));
+  const supRow = s => {
+    const pct = s.percent; const w = pct >= 0 ? pct : (s.level === -3 ? 100 : 0);
+    const c = (s.colorant||'').toLowerCase();
+    return `<div class="row"><div class="nm" title="${esc(s.description)}">${COLORS[c]?`<span class="dot" style="background:${COLORS[c]}"></span>`:''}${esc(s.description || s.type)}</div><div class="bar"><i style="width:${w}%;background:${barColor(s,pct)};${pct<0?'opacity:.35':''}"></i></div><div class="v">${esc(s.levelText)}</div></div>`;
+  };
+  if (ton.length) h += `<div class="sec"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5s6 6.3 6 11a6 6 0 1 1-12 0c0-4.7 6-11 6-11z"/></svg>Toner / Ink</h3>${ton.map(supRow).join('')}</div>`;
+
+  if (p.trays?.length) h += `<div class="sec"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Paper</h3>${p.trays.map(t => {
+    const w = t.percent >= 0 ? t.percent : (t.current === -3 ? 100 : 0);
+    const col = t.empty ? 'var(--err)' : (t.percent >= 0 && t.percent <= 10) ? 'var(--warn)' : 'var(--ok)';
+    const det = [t.size, t.media, t.mediaType && !/unknown/.test(t.mediaType) ? t.mediaType : ''].filter(Boolean).join(', ');
+    return `<div class="row"><div class="nm" title="${esc(t.name)}">${esc(t.name)}${det?` <span class="muted">(${esc(det)})</span>`:''}</div><div class="bar"><i style="width:${w}%;background:${col};${t.percent<0&&t.current!==-3?'opacity:.35':''}"></i></div><div class="v">${t.percent>=0?t.percent+'%':esc(t.levelText)}</div></div>`;
+  }).join('')}</div>`;
+
+  if (other.length) h += `<div class="sec"><details><summary>Drums, fuser and other supplies (${other.length})</summary><div style="margin-top:7px">${other.map(supRow).join('')}</div></details></div>`;
+
+  const kv = [];
+  const add = (k, v) => { if (v !== undefined && v !== null && v !== '' && v !== -99) kv.push(`<dt>${k}</dt><dd>${esc(v)}</dd>`); };
+  add('Network name', p.name); add('Printer status', p.printerStatus); add('Device status', p.deviceStatus);
+  add('Page count', fmt(p.pageCount)); add('Serial', p.serial); add('MAC', p.mac); add('Uptime', p.uptime);
+  add('Location', p.location); add('Contact', p.contact); add('SNMP', p.snmpVersion); add('Checked', p.checked);
+  (p.counters || []).forEach(c => add(c.name, fmt(c.value)));
+  if (p.pjl) {
+    if (p.pjl.available) { add('PJL ID', p.pjl.id); add('PJL status', [p.pjl.status_code, p.pjl.status_display].filter(Boolean).join(' ')); add('PJL online', p.pjl.status_online); add('PJL pages', p.pjl.pagecount); }
+    else add('PJL', p.pjl.error);
+  }
+  if (p.alerts?.length) kv.push(`<dt>Alerts</dt><dd>${p.alerts.map(a => esc(`[${a.severity}] ${a.description} (${a.code})`)).join('<br>')}</dd>`);
+  if (p.outputs?.length) add('Output trays', p.outputs.map(o => o.name).join(', '));
+  if (p.error) add('Error', p.error);
+  if (kv.length) h += `<div class="sec"><details><summary>All details</summary><dl class="kv" style="margin-top:9px">${kv.join('')}</dl></details></div>`;
+
+  h += `<div class="foot"><a class="btn" href="http://${esc(p.ip)}/" target="_blank" rel="noopener">Open web panel</a><a class="btn" href="http://${esc(p.ip)}:8000/" target="_blank" rel="noopener">Canon Remote UI :8000</a><button data-one="${esc(p.ip)}">Refresh</button></div></div>`;
+  return h;
+}
+
+function render(){
+  renderSummary();
+  let ps = [...(state.data?.printers || [])];
+  const q = $('#q').value.trim().toLowerCase();
+  if (state.filter !== 'all') ps = ps.filter(p => (p.state || 'offline') === state.filter);
+  if (q) ps = ps.filter(p => [p.label,p.name,p.ip,p.model,p.description,p.location,p.serial].join(' ').toLowerCase().includes(q));
+  const order = { error:0, warning:1, offline:2, ok:3 };
+  const ipk = ip => ip.split('.').reduce((a,b)=>a*256+ +b,0);
+  const s = $('#sort').value;
+  ps.sort((a,b) => s==='name' ? String(a.label||a.name).localeCompare(b.label||b.name) : s==='ip' ? ipk(a.ip)-ipk(b.ip) :
+    s==='toner' ? minToner(a)-minToner(b) : (order[a.state]??2)-(order[b.state]??2) || String(a.label).localeCompare(b.label));
+  $('#grid').innerHTML = ps.length ? ps.map(card).join('') : `<div class="empty">${state.data ? 'No printers match this filter.' : ''}</div>`;
+  document.querySelectorAll('[data-one]').forEach(b => b.onclick = () => refreshOne(b.dataset.one, b));
+}
+
+async function refresh(){
+  if (state.busy) return;
+  state.busy = true;
+  const btn = $('#btnRefresh'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Checking';
+  if (!state.data) $('#grid').innerHTML = Array(6).fill('<div class="skeleton"></div>').join('');
+  try {
+    const r = await fetch('/api/status?pjl=' + ($('#pjl').checked ? 1 : 0));
+    state.data = await r.json();
+    $('#lastUpd').textContent = 'Updated ' + state.data.generated + (state.config ? ' from ' + state.config.computer : '');
+    render();
+  } catch (e) {
+    $('#lastUpd').textContent = 'Error: the local service is not responding. Reopen the shortcut.';
+  } finally { state.busy = false; btn.disabled = false; btn.textContent = 'Check status'; }
+}
+async function refreshOne(ip, b){
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try {
+    const r = await (await fetch('/api/status?ip=' + encodeURIComponent(ip) + '&pjl=' + ($('#pjl').checked ? 1 : 0))).json();
+    const np = r.printers[0]; const i = state.data.printers.findIndex(p => p.ip === ip);
+    if (np && i >= 0) state.data.printers[i] = np;
+    render();
+  } catch { b.disabled = false; b.textContent = 'Retry'; }
+}
+function schedule(){
+  clearInterval(state.timer);
+  if ($('#auto').checked) state.timer = setInterval(() => { if (!document.hidden) refresh(); }, +$('#every').value * 1000);
+  try { localStorage.setItem('pm.prefs', JSON.stringify({ auto: $('#auto').checked, every: $('#every').value, pjl: $('#pjl').checked, sort: $('#sort').value })); } catch {}
+}
+
+async function loadConfig(){ state.config = await (await fetch('/api/config')).json(); return state.config; }
+async function saveConfig(printers, community){
+  state.config = await (await fetch('/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ printers, community }) })).json();
+}
+
+$('#btnScan').onclick = async () => {
+  const b = $('#btnScan'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Scanning';
+  $('#scanBody').innerHTML = '<p class="muted">Sending SNMP queries to the network... (a few seconds)</p>'; $('#scanInfo').textContent = ''; dlgScan.showModal();
+  try {
+    const cfg = await loadConfig();
+    const found = await (await fetch('/api/scan')).json();
+    const known = new Set((cfg.printers || []).map(p => p.ip));
+    $('#scanInfo').textContent = `${found.length} found on ${[...new Set([...(cfg.scanSubnets||[]), ...(cfg.localSubnets||[])])].join(', ')}`;
+    $('#scanBody').innerHTML = found.length ? `<table><thead><tr><th></th><th>IP</th><th>Name</th><th>Model</th><th></th></tr></thead><tbody>${found.map(f =>
+      `<tr><td><input type="checkbox" class="pick" value="${esc(f.ip)}" data-name="${esc(f.name)}" ${known.has(f.ip)?'disabled':'checked'}></td><td>${esc(f.ip)}</td><td>${esc(f.name)}</td><td class="muted">${esc(f.descr)}</td><td>${known.has(f.ip)?'<span class="tag">already added</span>':''}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">No printers found via SNMP on the current network.</p>';
+  } catch (e) { $('#scanBody').innerHTML = '<p>Error while scanning: ' + esc(e) + '</p>'; }
+  b.disabled = false; b.textContent = 'Scan network';
+};
+$('#btnAddFound').onclick = async () => {
+  const picks = [...document.querySelectorAll('.pick:checked:not(:disabled)')].map(x => ({ ip: x.value, name: x.dataset.name || x.value }));
+  if (picks.length) { await saveConfig([...(state.config.printers || []), ...picks], state.config.community); }
+  dlgScan.close(); state.data = null; refresh();
+};
+
+function mgRow(p = { name:'', ip:'' }){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="text" class="mn" value="${esc(p.name)}"></td><td><input type="text" class="mi" value="${esc(p.ip)}" placeholder="10.0.0.0"></td><td><button class="del" title="Remove">Remove</button></td>`;
+  tr.querySelector('.del').onclick = () => tr.remove();
+  $('#mgBody').appendChild(tr);
+}
+$('#btnManage').onclick = async () => {
+  const cfg = await loadConfig();
+  $('#mgBody').innerHTML = ''; (cfg.printers || []).forEach(mgRow);
+  $('#mgComm').value = cfg.community || 'public';
+  $('#mgInfo').textContent = 'Network printers installed on this computer (' + cfg.computer + ') are also included automatically.';
+  dlgManage.showModal();
+};
+$('#mgAdd').onclick = () => mgRow();
+$('#mgSave').onclick = async () => {
+  const printers = [...document.querySelectorAll('#mgBody tr')].map(tr => ({ name: tr.querySelector('.mn').value.trim(), ip: tr.querySelector('.mi').value.trim() })).filter(p => /^\d+\.\d+\.\d+\.\d+$/.test(p.ip));
+  await saveConfig(printers, $('#mgComm').value.trim() || 'public');
+  dlgManage.close(); state.data = null; refresh();
+};
+
+$('#btnCsv').onclick = () => {
+  const ps = state.data?.printers || []; if (!ps.length) return;
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const names = [...new Set(ps.flatMap(p => (p.supplies||[]).filter(s=>!s.receptacle&&/toner|ink/i.test(s.type+s.description)).map(s => s.colorant || s.description)))];
+  const rows = [['Printer','IP','Status','Model','Serial','Location','Pages',...names.map(n => 'Toner ' + n),'Trays','Issues','Checked']];
+  ps.forEach(p => rows.push([p.label||p.name, p.ip, LABEL[p.state]||p.state, p.model||p.description, p.serial, p.location, p.pageCount,
+    ...names.map(n => { const s = (p.supplies||[]).find(s => (s.colorant || s.description) === n && !s.receptacle); return s ? s.levelText : ''; }),
+    (p.trays||[]).map(t => `${t.name}: ${t.levelText}`).join(' | '), (p.issues||[]).map(i => i.msg).join(' | '), p.checked]));
+  const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type:'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'printers-' + new Date().toISOString().slice(0,10) + '.csv'; a.click();
+};
+
+$('#btnRefresh').onclick = refresh;
+$('#q').oninput = render; $('#sort').onchange = () => { render(); schedule(); };
+$('#auto').onchange = schedule; $('#every').onchange = schedule; $('#pjl').onchange = schedule;
+try { const pr = JSON.parse(localStorage.getItem('pm.prefs') || '{}'); if ('auto' in pr) $('#auto').checked = pr.auto; if (pr.every) $('#every').value = pr.every; if (pr.pjl) $('#pjl').checked = true; if (pr.sort) $('#sort').value = pr.sort; } catch {}
+renderSummary();
+loadConfig().catch(() => {}).finally(() => { refresh(); schedule(); });
+</script>
+</body>
+</html>

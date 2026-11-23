@@ -1,0 +1,10 @@
+{
+  "community": "public",
+  "port": 8765,
+  "includeInstalledPrinters": true,
+  "scanSubnets": ["10.0.0.0/23"],
+  "printers": [
+    { "name": "Front office",  "ip": "10.0.0.10" },
+    { "name": "Back office",   "ip": "10.0.0.11" }
+  ]
+}
